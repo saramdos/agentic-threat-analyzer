@@ -1,0 +1,50 @@
+{
+  "users": [
+    { "id": "U1", "name": "Alice", "role": "User", "department": "Finance", "device": "D1" },
+    { "id": "U2", "name": "Bob", "role": "Admin", "department": "IT", "device": "D2" },
+    { "id": "U3", "name": "Charlie", "role": "User", "department": "HR", "device": "D3" },
+    { "id": "U4", "name": "David", "role": "PrivilegedUser", "department": "IT", "device": "D4" },
+    { "id": "U5", "name": "Eve", "role": "User", "department": "Operations", "device": "D5" }
+  ],
+
+  "devices": [
+    { "id": "D1", "name": "Laptop-Fin-01", "type": "Endpoint", "vulnerabilities": ["V1"], "shared_with": ["U2"] },
+    { "id": "D2", "name": "Admin-Workstation", "type": "PrivilegedEndpoint", "vulnerabilities": [], "shared_with": [] },
+    { "id": "D3", "name": "Laptop-HR-01", "type": "Endpoint", "vulnerabilities": ["V2"], "shared_with": [] },
+    { "id": "D4", "name": "Jump-Server", "type": "Server", "vulnerabilities": ["V3"], "shared_with": ["U2"] },
+    { "id": "D5", "name": "Ops-Laptop-01", "type": "Endpoint", "vulnerabilities": [], "shared_with": ["U4"] },
+    { "id": "D6", "name": "Finance-Server", "type": "CriticalServer", "vulnerabilities": [], "shared_with": [] },
+    { "id": "D7", "name": "Domain-Controller", "type": "CriticalServer", "vulnerabilities": [], "shared_with": [] }
+  ],
+
+  "vulnerabilities": [
+    { "id": "V1", "severity": "High", "type": "Privilege Escalation", "cvss": 8.8 },
+    { "id": "V2", "severity": "Medium", "type": "Credential Dumping", "cvss": 6.5 },
+    { "id": "V3", "severity": "Critical", "type": "Remote Code Execution", "cvss": 9.5 }
+  ],
+
+  "access": [
+    { "from": "U1", "to": "D1", "type": "login" },
+    { "from": "D1", "to": "U2", "type": "shared_access" },
+
+    { "from": "U2", "to": "D2", "type": "admin_login" },
+    { "from": "U2", "to": "D4", "type": "admin_access" },
+
+    { "from": "U3", "to": "D3", "type": "login" },
+    { "from": "D3", "to": "U4", "type": "credential_exposure" },
+
+    { "from": "U4", "to": "D4", "type": "privileged_access" },
+    { "from": "D4", "to": "U2", "type": "shared_access" },
+
+    { "from": "U5", "to": "D5", "type": "login" },
+    { "from": "D5", "to": "U4", "type": "shared_access" },
+
+    { "from": "U2", "to": "D6", "type": "admin_access" },
+    { "from": "U2", "to": "D7", "type": "domain_admin_access" }
+  ],
+
+  "assets": [
+    { "id": "A1", "name": "Finance Database", "hosted_on": "D6", "criticality": "High" },
+    { "id": "A2", "name": "Active Directory", "hosted_on": "D7", "criticality": "Critical" }
+  ]
+}

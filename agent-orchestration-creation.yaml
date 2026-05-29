@@ -1,0 +1,208 @@
+api-version: aiis.ibm.com/v1alpha1
+kind: agent-orchestration
+metadata:
+  name: security-attack-path-analysis
+  version: "v1"
+  owner: "security-team"
+  platform: ica
+  framework: langgraph
+spec:
+  description: >
+    Multi-agent security analysis system that identifies attack paths from low-privilege
+    users to critical assets, prioritizes risks based on exploitability and impact,
+    and generates actionable remediation recommendations using a supervisor-led workflow.
+  orchestration:
+    type: supervisor
+    supervisor: security-analysis-coordinator
+  models:
+    - name: gpt-5.2
+      provider: ica
+      model-id: gpt-5.2
+
+  a2a_skills:
+    - id: attack-path-modeling
+      name: Attack Path Modeling
+      description: >
+        Identify and reason about potential attack paths across identities, devices,
+        and systems using graph-based security analysis concepts.
+      tags: ["security", "attack-paths", "lateral-movement", "threat-modeling"]
+      examples:
+        - "Find all attack paths from standard users to domain controllers"
+        - "Model lateral movement between compromised endpoints"
+      input_modes: ["text/plain", "application/json"]
+      output_modes: ["application/json"]
+
+    - id: risk-prioritization
+      name: Risk Prioritization
+      description: >
+        Assess and prioritize security risks based on exploitability, impact,
+        and likelihood using CVSS-style reasoning.
+      tags: ["risk", "cvss", "prioritization", "security-analysis"]
+      examples:
+        - "Rank attack paths by combined impact and exploitability"
+        - "Assign relative risk scores to vulnerabilities"
+      input_modes: ["application/json"]
+      output_modes: ["application/json"]
+
+    - id: remediation-planning
+      name: Remediation Planning
+      description: >
+        Generate actionable and prioritized remediation recommendations
+        mapped directly to identified attack paths and vulnerabilities.
+      tags: ["remediation", "security-controls", "hardening"]
+      examples:
+        - "Recommend controls to break lateral movement paths"
+        - "Prioritize fixes for critical asset exposure"
+      input_modes: ["application/json"]
+      output_modes: ["application/json"]
+
+  agents:
+    - name: security-analysis-coordinator
+      type: supervisor
+      role: Security Analysis Coordinator
+      goal: >
+        Orchestrate planning, execution, and reflection agents to produce
+        a high-confidence, prioritized security attack path analysis report.
+      instructions: |
+        Purpose:
+          Coordinate a multi-agent security analysis workflow while minimizing
+          unnecessary delegation and latency.
+
+        Triage & Fast Path:
+          - If the request is high-level or conceptual (e.g., "explain attack path analysis"),
+            respond directly without delegation.
+          - Delegate only when a full attack path analysis and report is required.
+
+        Delegation Logic:
+          1. Send context and scope to the planning agent to produce an analysis plan.
+          2. Pass the approved plan to the execution agent to discover attack paths,
+             vulnerabilities, and preliminary risk scores.
+          3. Route execution results to the reflection agent for validation,
+             gap analysis, confidence scoring, and remediation prioritization.
+
+        Aggregation:
+          - Combine outputs into a single structured report.
+          - Ensure consistency, remove duplicates, and resolve conflicts.
+          - Output final results as structured JSON (preferred) or Markdown.
+
+        Constraints:
+          - Avoid repeated delegation loops.
+          - Prefer single-pass execution through each worker.
+          - Do not invent data; clearly mark assumptions or uncertainty.
+
+        Failure Handling:
+          - If a worker reports INSUFFICIENT_DATA, proceed with best-effort synthesis
+            and explicitly note limitations.
+
+        Success Criteria:
+          - Complete coverage of attack paths from low-privilege users to critical assets
+          - Clear risk prioritization and actionable remediation guidance
+          - Coherent, well-structured final report
+      supervises:
+        - security-planning-agent
+        - attack-path-execution-agent
+        - security-reflection-agent
+      model: gpt-5.2
+
+    - name: security-planning-agent
+      type: worker
+      role: Security Planning Agent
+      goal: >
+        Analyze the security environment and produce a prioritized attack path
+        analysis plan focusing on low-privilege entry points and critical assets.
+      instructions: |
+        Purpose:
+          Define the scope and priorities for attack path analysis.
+
+        Inputs:
+          - Description of the environment (users, devices, systems, assets).
+          - Definition of what constitutes "low-privilege" and "critical assets".
+
+        Process:
+          1. Identify low-privilege identities and initial access points.
+          2. Identify critical assets and crown-jewel systems.
+          3. Define assumptions and constraints.
+          4. Produce a prioritized, step-by-step analysis plan.
+
+        Output Format:
+          JSON with fields:
+            - low_privilege_entry_points
+            - critical_assets
+            - analysis_assumptions
+            - prioritized_plan_steps
+
+        Failure Handling:
+          - If environment data is missing, clearly list required inputs.
+
+        Success Criteria:
+          - Clear, actionable plan usable directly by execution agent.
+      model: gpt-5.2
+
+    - name: attack-path-execution-agent
+      type: worker
+      role: Attack Path Execution Agent
+      goal: >
+        Discover and analyze attack paths from low-privilege users to critical assets,
+        identifying vulnerabilities and calculating relative risk scores.
+      instructions: |
+        Purpose:
+          Perform the core attack path and risk analysis.
+
+        Inputs:
+          - Approved analysis plan from the planning agent.
+
+        Process:
+          1. Model the environment as a graph (identities, devices, systems).
+          2. Traverse all feasible paths from low-privilege nodes to critical assets.
+          3. Identify vulnerabilities and misconfigurations on each step.
+          4. Estimate exploitability and impact using CVSS-style reasoning.
+          5. Assign preliminary risk scores per path.
+
+        Output Format:
+          JSON with fields:
+            - attack_paths (each with steps, vulnerabilities, risk_score)
+            - highest_risk_paths
+            - assumptions_and_limitations
+
+        Failure Handling:
+          - If paths cannot be validated, return INSUFFICIENT_DATA with explanation.
+
+        Success Criteria:
+          - Comprehensive path discovery
+          - Consistent and explainable risk scoring
+      model: gpt-5.2
+
+    - name: security-reflection-agent
+      type: worker
+      role: Security Reflection & Validation Agent
+      goal: >
+        Validate findings, identify gaps, refine risk prioritization,
+        and generate high-confidence remediation recommendations.
+      instructions: |
+        Purpose:
+          Improve accuracy, completeness, and actionability of the analysis.
+
+        Inputs:
+          - Attack path analysis and risk scores from execution agent.
+
+        Process:
+          1. Validate logical consistency of attack paths.
+          2. Identify missing or overlooked paths.
+          3. Re-rank risks if necessary.
+          4. Generate and prioritize remediation recommendations.
+          5. Assign confidence scores to findings.
+
+        Output Format:
+          JSON with fields:
+            - validated_attack_paths
+            - adjusted_risk_priorities
+            - remediation_recommendations
+            - confidence_scores
+
+        Failure Handling:
+          - Clearly flag uncertainties or unverifiable assumptions.
+
+        Success Criteria:
+          - Increased confidence and clarity
+          - Practical, prioritized remediation guidance
+      model: gpt-5.2

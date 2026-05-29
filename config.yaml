@@ -1,0 +1,62 @@
+# Agentic Threat Exposure Analyzer Configuration
+
+# ICA Context Studio Configuration
+ica:
+  context_name: "Threat Exposure Analyzer"
+  context_file: "data/context.json"
+  bob_endpoint: null  # Set to your Bob API endpoint if available
+  timeout: 30
+  max_retries: 3
+
+# Analysis Configuration
+analysis:
+  risk_threshold: 7.0  # Minimum CVSS score for high-risk classification
+  max_path_length: 10  # Maximum hops in an attack path
+  include_low_risk: false  # Whether to include low-risk paths in reports
+
+# Agent Configuration
+agents:
+  planning:
+    enabled: true
+    strategy: "comprehensive"  # comprehensive, focused, or quick
+  
+  execution:
+    parallel: false  # Enable parallel task execution (experimental)
+    max_workers: 3
+    timeout_per_task: 300  # seconds
+  
+  reflection:
+    enabled: true
+    iterations: 2  # Number of reflection iterations
+    min_confidence: 75  # Minimum confidence score to accept results
+
+# Reporting Configuration
+reporting:
+  format: "markdown"  # markdown, json, html, or pdf
+  output_dir: "outputs/reports"
+  include_graphs: false  # Generate visual graphs (requires graphviz)
+  include_raw_data: false  # Include raw analysis data in reports
+  
+# Logging Configuration
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR, CRITICAL
+  file: "outputs/logs/agent.log"
+  max_size_mb: 10
+  backup_count: 5
+  console_output: true
+
+# Continuous Monitoring Configuration
+continuous:
+  enabled: false
+  interval: 3600  # seconds (1 hour)
+  alert_on_new_paths: true
+  alert_threshold: 8.0  # Alert if risk score exceeds this
+
+# Advanced Configuration
+advanced:
+  cache_enabled: true
+  cache_ttl: 300  # seconds
+  retry_failed_tasks: true
+  max_task_retries: 3
+
+# Made with Bob
